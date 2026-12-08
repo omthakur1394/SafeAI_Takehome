@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Policy Claim Checker</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --accent: #0969da;
+      --supported-bg: #dafbe1;
+      --supported-fg: #116329;
+      --partial-bg: #fff8c5;
+      --partial-fg: #9a6700;
+      --unsupported-bg: #ffebe9;
+      --unsupported-fg: #cf222e;
+      --contradicts-bg: #ffdce0;
+      --contradicts-fg: #a40e26;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+    header {
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .examples-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .examples-bar span {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    button:hover {
+      background: #f3f4f6;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      padding: 10px 18px;
+      font-size: 14px;
+    }
+    button.primary:hover {
+      opacity: 0.92;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+    }
+    .actions {
+      margin: 16px 0;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .SUPPORTED { background: var(--supported-bg); color: var(--supported-fg); }
+    .PARTIAL { background: var(--partial-bg); color: var(--partial-fg); }
+    .UNSUPPORTED { background: var(--unsupported-bg); color: var(--unsupported-fg); }
+    .CONTRADICTS { background: var(--contradicts-bg); color: var(--contradicts-fg); }
+    .claim-item {
+      border-top: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .claim-item:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+    .claim-meta {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .missing {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .missing ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+      font-size: 14px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Policy Claim Checker</h1>
+      <p class="subtitle">Compare an AI answer against a reference policy document to verify each claim.</p>
+    </header>
+
+    <div class="examples-bar">
+      <span>Load example:</span>
+      <button type="button" onclick="loadExample('supported')">Supported</button>
+      <button type="button" onclick="loadExample('unsupported')">Unsupported</button>
+      <button type="button" onclick="loadExample('in_between')">In Between</button>
+      <button type="button" onclick="loadExample('contradicts')">Contradicts</button>
+      <button type="button" onclick="loadExample('off_topic')">Off Topic</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <label for="reference">Reference Policy</label>
+        <textarea id="reference" placeholder="Paste the source-of-truth policy document..."></textarea>
+      </div>
+      <div class="card">
+        <label for="answer">AI Answer</label>
+        <textarea id="answer" placeholder="Paste the AI-generated answer to check..."></textarea>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 16px;">
+      <label for="requiredFacts">Required Facts (optional, one per line)</label>
+      <textarea id="requiredFacts" style="min-height: 76px;" placeholder="Optional: list required policy facts to check for omissions..."></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="primary" type="button" onclick="runCheck()">Check Claims</button>
+      <span id="status" class="subtitle"></span>
+    </div>
+
+    <div id="results" class="card hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <strong>Results</strong>
+        <span id="overallBadge" class="badge"></span>
+      </div>
+      <div id="claimsList"></div>
+      <div id="missingSection" class="missing hidden">
+        <strong>Missing Required Facts</strong>
+        <ul id="missingList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let examplesData = { policy: "", examples: {} };
+
+    async function init() {
+      const res = await fetch("/api/examples");
+      examplesData = await res.json();
+      loadExample("in_between");
+    }
+
+    function loadExample(name) {
+      const ex = examplesData.examples[name];
+      if (!ex) return;
+      document.getElementById("reference").value = examplesData.policy.trim();
+      document.getElementById("answer").value = ex.answer;
+      document.getElementById("requiredFacts").value = (ex.required_facts || []).join("\n");
+      runCheck();
+    }
+
+    async function runCheck() {
+      const reference = document.getElementById("reference").value;
+      const answer = document.getElementById("answer").value;
+      const requiredFacts = document.getElementById("requiredFacts").value
+        .split("\n")
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const status = document.getElementById("status");
+      status.textContent = "Checking...";
+
+      try {
+        const res = await fetch("/api/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reference, answer, required_facts: requiredFacts }),
+        });
+        const report = await res.json();
+        renderReport(report);
+        status.textContent = "";
+      } catch (err) {
+        status.textContent = "Error: " + err.message;
+      }
+    }
+
+    function renderReport(report) {
+      const results = document.getElementById("results");
+      results.classList.remove("hidden");
+
+      const overallBadge = document.getElementById("overallBadge");
+      overallBadge.textContent = report.overall_verdict;
+      overallBadge.className = "badge " + report.overall_verdict;
+
+      const claimsList = document.getElementById("claimsList");
+      claimsList.innerHTML = "";
+
+      for (const item of report.claims) {
+        const div = document.createElement("div");
+        div.className = "claim-item";
+        div.innerHTML = `
+          <div>
+            <span class="badge ${item.verdict}">${item.verdict}</span>
+            <span style="margin-left: 8px; font-weight: 500;">${escapeHtml(item.claim)}</span>
+          </div>
+          <div class="claim-meta">
+            Score: ${item.score} — ${escapeHtml(item.reason)}
+            ${item.matched_reference ? `<br/>Matched ref: <em>${escapeHtml(item.matched_reference)}</em>` : ""}
+          </div>
+        `;
+        claimsList.appendChild(div);
+      }
+
+      const missingSection = document.getElementById("missingSection");
+      const missingList = document.getElementById("missingList");
+      missingList.innerHTML = "";
+      if (report.missing_facts && report.missing_facts.length > 0) {
+        missingSection.classList.remove("hidden");
+        for (const fact of report.missing_facts) {
+          const li = document.createElement("li");
+          li.textContent = fact;
+          missingList.appendChild(li);
+        }
+      } else {
+        missingSection.classList.add("hidden");
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    init();
+  </script>
+</body>
+</html>
