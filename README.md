@@ -17,14 +17,6 @@ python checker.py --ref policy.txt --answer answer.txt
 python checker.py --ref-text "Refunds are allowed within 30 days." --answer-text "Refunds are allowed within 60 days."
 ```
 
-Run the web UI with one command:
-
-```bash
-python app.py
-```
-
-Then open `http://127.0.0.1:8000` in your browser.
-
 Run the test suite:
 
 ```bash
